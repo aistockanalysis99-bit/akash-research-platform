@@ -187,13 +187,17 @@ async def _job_auto_trade_premarket() -> None:
         observed = datetime.fromisoformat(clock.timestamp.replace("Z", "+00:00"))
         opening = datetime.fromisoformat(clock.next_open.replace("Z", "+00:00"))
         minutes = (opening - observed).total_seconds() / 60
-        if clock.is_open or observed.date() != opening.date() or not 0 < minutes <= config.premarket_minutes:
+        market_zone = ZoneInfo("America/New_York")
+        session = opening.astimezone(market_zone).date()
+        if clock.is_open or observed.astimezone(market_zone).date() != session or not 0 < minutes <= config.premarket_minutes:
             return
-        slot = opening.date().isoformat()
+        slot = session.isoformat()
         if not claim_job("premarket_scan", slot, lease_seconds=1800):
             return
         try:
             result = await asyncio.to_thread(StrategyV4DryScanner(broker=broker).run)
+            from .pair_history_cache import refresh_history
+            await asyncio.to_thread(refresh_history, broker)
             finish_job("premarket_scan", slot)
             _last_runs["auto_trade_premarket"] = {"at": datetime.utcnow().isoformat(),
                                                    "run_id": result.get("run_id")}
@@ -480,10 +484,10 @@ def start_scheduler(force: bool = False) -> None:
     )
     sched.add_job(
         _job_auto_trade_premarket,
-        CronTrigger(hour=7, minute=30, day_of_week="mon-fri",
+        CronTrigger(hour="3-9", minute="*/1", day_of_week="mon-fri",
                     timezone=ZoneInfo("America/New_York")),
         id="auto_trade_premarket",
-        name="Auto Trade: Strategy 4 scan two hours before open",
+        name="Auto Trade: Strategy 4 premarket scan",
         replace_existing=True, coalesce=True, max_instances=1,
         misfire_grace_time=60,
     )

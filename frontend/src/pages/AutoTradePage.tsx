@@ -42,6 +42,7 @@ function SignalRow({ signal }: { signal: AutoTradeSignal }) {
 }
 
 export default function AutoTradePage() {
+  const history = useQuery({queryKey: ["auto-trade-history"], queryFn: api.autoTradeHistory, retry: false, staleTime: 300000});
   const queryClient = useQueryClient();
   const status = useQuery({
     queryKey: ["auto-trade-status"],
@@ -267,6 +268,20 @@ export default function AutoTradePage() {
       </Card>
 
       {status.isLoading && <Loading label="Loading auto-trade status…" />}
+      <Card className="mb-4">
+        <h2 className="font-semibold mb-2">Last 15 trading days · pair decisions</h2>
+        {history.isFetching && <p>Calculating missing days and saving the cache…</p>}
+        {history.error && <ErrorBox error={history.error} />}
+        {history.data?.refresh_error && <p>History refresh failed ({history.data.refresh_error}). Saved results are shown below.</p>}
+        {history.data?.days.map(day => <details key={day.session_date} className="border-t border-line py-2">
+          <summary>{day.session_date} · {day.signals.filter(s => s.decision === "QUALIFIED").length} statistically qualified · {day.signals.length} pairs</summary>
+          <p className="text-xs text-gray-400 my-2">{day.qualification_scope}</p>
+          {day.signals.map(s => <details key={`${s.ticker_a}-${s.ticker_b}`} className="p-2 text-sm">
+            <summary>{s.ticker_a}/{s.ticker_b} · {s.decision} · {s.rejection_reason}</summary>
+            {s.rejection_details.map(d => <p key={d.rule} className="text-xs text-gray-400">{d.rule} — measured {d.actual}, required {d.required}. {d.explanation}</p>)}
+          </details>)}
+        </details>)}
+      </Card>
       {status.error && <ErrorBox error={status.error} />}
       {scan.error && <ErrorBox error={scan.error} />}
       {control.error && <ErrorBox error={control.error} />}

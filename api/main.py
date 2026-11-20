@@ -289,6 +289,17 @@ def auto_trade_broker_snapshot(
         raise HTTPException(503, "Alpaca paper account is unavailable") from exc
 
 
+@app.get("/auto-trade/history")
+def auto_trade_history(actor: str = Depends(require_auto_trade_admin)) -> dict[str, Any]:
+    from engine.live.pair_history_cache import refresh_history
+    try:
+        return {"days": refresh_history(), "retention_trading_days": 15}
+    except Exception as exc:
+        from engine.live.pair_history_cache import cached_history
+        return {"days": cached_history(), "retention_trading_days": 15,
+                "refresh_error": type(exc).__name__}
+
+
 @app.get("/auto-trade/pair-chart")
 def auto_trade_pair_chart(
     ticker_a: str,

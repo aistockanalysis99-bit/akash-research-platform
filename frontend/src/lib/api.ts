@@ -74,6 +74,7 @@ export const api = {
 
   // Strategy 4 Alpaca paper automation.
   autoTradeStatus: () => get<AutoTradeStatus>("/auto-trade/status"),
+  autoTradeHistory: () => get<{ days: Array<{session_date: string; qualification_scope: string; signals: Array<{ticker_a: string; ticker_b: string; decision: string; rejection_reason: string | null; rejection_details: Array<{rule: string; actual: string; required: string; explanation: string}>}>}>; refresh_error?: string }>("/auto-trade/history"),
   autoTradePairChart: (tickerA: string, tickerB: string, cutoff: string) =>
     get<PairChartResponse>(`/auto-trade/pair-chart?${new URLSearchParams({ ticker_a: tickerA, ticker_b: tickerB, cutoff })}`),
   autoTradeBroker: () => get<import("./autoTradeTypes").AutoTradeBrokerSnapshot>("/auto-trade/broker"),
