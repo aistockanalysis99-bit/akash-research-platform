@@ -26,7 +26,7 @@ from typing import Any, Optional
 
 from ...data.fmp_client import FMPClient
 from ..llm import local_llm
-from . import brain, config, market, rules, store, universe
+from . import brain, config, market, notify, rules, store, universe
 
 log = logging.getLogger(__name__)
 
@@ -78,15 +78,7 @@ def _equity() -> float:
 # --------------------------------------------------------------------------- #
 
 async def _notify(text: str, symbol: Optional[str] = None) -> None:
-    if not config.get("desk_telegram"):
-        return
-    try:
-        from ..telegram import TelegramClient, telegram
-        chat = config.get("desk_telegram_chat_id")
-        client = TelegramClient(chat_id=chat) if chat else telegram()
-        await client.send_message(text, kind="desk_signal", symbol=symbol)
-    except Exception as e:  # noqa: BLE001 — a failed message must never stop the desk
-        log.warning("desk: telegram failed: %s", e)
+    await notify.send(text, symbol)
 
 
 def _fmt_entry(t: dict[str, Any], sig: dict[str, Any]) -> str:
@@ -679,6 +671,10 @@ async def mark_cycle() -> dict[str, Any]:
         return {"skipped": "previous mark cycle still running"}
     if not config.get("desk_enabled"):
         return {"skipped": "desk disabled"}
+    try:
+        await notify.ensure_topic()          # no-op unless a topic is wanted and missing
+    except Exception:  # noqa: BLE001
+        log.exception("desk: telegram topic set-up failed")
     _running["mark"] = True
     out: dict[str, Any] = {"at": store.utcnow(), "filled": 0, "expired": 0, "closed": 0}
     try:
@@ -751,4 +747,5 @@ async def status() -> dict[str, Any]:
         "open_trades": len(store.open_trades()),
         "pending_signals": len(store.signals("pending")),
         "equity": round(_equity(), 2),
+        "telegram": notify.status(),
     }

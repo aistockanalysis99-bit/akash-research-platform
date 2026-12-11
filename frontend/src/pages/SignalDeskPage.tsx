@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, CheckCircle2, Cpu, Radar, RefreshCw, XCircle } from "lucide-react";
+import { Activity, CheckCircle2, Cpu, Radar, RefreshCw, Send, XCircle } from "lucide-react";
 import { api } from "@/lib/api";
 import type {
   DeskEvent, DeskOverview, DeskSetting, DeskSignal, DeskStats, DeskTrade,
@@ -89,6 +89,20 @@ function StatusStrip({ o }: { o: DeskOverview }) {
         <span className="text-gray-200">{SESSION_LABEL[s.session] || s.session}</span>
         <span className="text-xs text-gray-500">{s.now_et} ET</span>
       </div>
+      {s.telegram?.on && (
+        <div className="flex items-center gap-2">
+          <Send className={cn("h-4 w-4", s.telegram.use_topic && !s.telegram.topic ? "text-warn" : "text-pos")} />
+          <span className="text-gray-400">Telegram</span>
+          <span className="text-gray-200">
+            {s.telegram.topic
+              ? `topic "${s.telegram.topic.name}"`
+              : s.telegram.use_topic ? "topic not set up yet" : "main chat"}
+          </span>
+          {!s.telegram.topic && s.telegram.error && (
+            <span className="text-xs text-gray-500">({s.telegram.error})</span>
+          )}
+        </div>
+      )}
       <div className="ml-auto flex items-center gap-2">
         {!s.enabled && <Badge className="border-neg/40 bg-neg/10 text-neg">DESK OFF</Badge>}
         <Badge className="border-warn/40 bg-warn/10 text-warn">PAPER ONLY</Badge>
@@ -454,7 +468,8 @@ const RULE_GROUPS: { title: string; keys: string[] }[] = [
     "desk_stop_atr", "desk_target_atr", "desk_breakeven_r", "desk_quick_profit_r",
     "desk_eod_profit_r", "desk_max_hold_days", "desk_max_exit_spread_pct"] },
   { title: "Paper account", keys: ["desk_paper_capital", "desk_risk_pct", "desk_max_position_pct"] },
-  { title: "Switches", keys: ["desk_enabled", "desk_telegram", "desk_telegram_chat_id"] },
+  { title: "Switches", keys: ["desk_enabled", "desk_telegram", "desk_telegram_use_topic",
+    "desk_telegram_topic_name", "desk_telegram_chat_id"] },
 ];
 
 function Rules({ settings }: { settings: Record<string, DeskSetting> }) {

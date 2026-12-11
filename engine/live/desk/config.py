@@ -41,6 +41,8 @@ SPEC: dict[str, tuple[Any, str, Any, Any, str]] = {
     # ---- notifications --------------------------------------------------- #
     "desk_telegram":           (False, "bool", None, None, "Send desk signals and exits to Telegram"),
     "desk_telegram_chat_id":   ("",    "str",  None, None, "Telegram chat for desk messages (blank = main chat)"),
+    "desk_telegram_use_topic": (False, "bool", None, None, "Post desk messages in their own topic (group must have Topics on)"),
+    "desk_telegram_topic_name": ("Signal Desk", "str", None, None, "Name of the desk's Telegram topic (used when it is created)"),
 }
 
 

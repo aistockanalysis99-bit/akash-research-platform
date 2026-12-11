@@ -132,6 +132,11 @@ export interface DeskStatus {
   } | null;
   mark_cycle: { at?: string; open?: number; pending?: number; error?: string } | null;
   universe: { as_of?: string; count?: number; ranked_from?: number } | null;
+  telegram?: {
+    on: boolean; use_topic: boolean;
+    topic: { name?: string; group?: string; created_at?: string } | null;
+    error?: string | null;
+  };
   running: { news: boolean; mark: boolean };
   open_trades: number;
   pending_signals: number;

@@ -596,3 +596,116 @@ def test_model_slot_wait_times_out_and_never_leaks():
     for _ in range(again):
         L._gate.release()
     assert again == taken                                               # nothing leaked
+
+
+# --------------------------------------------------------------------------- #
+# Telegram topic for the desk
+# --------------------------------------------------------------------------- #
+
+class _FakeTelegram:
+    """Stands in for the Bot API. `chats` maps chat id -> getChat result."""
+
+    def __init__(self, chats, bot_member, thread_id=77, send_ok=True):
+        self.chats, self.bot_member = chats, bot_member
+        self.thread_id, self.send_ok = thread_id, send_ok
+        self.calls = []
+
+    async def __call__(self, client, method, **params):
+        self.calls.append((method, params))
+        if method == "getChat":
+            res = self.chats.get(params["chat_id"])
+            return {"ok": True, "result": res} if res else {"ok": False, "description": "chat not found"}
+        if method == "getMe":
+            return {"ok": True, "result": {"id": 1}}
+        if method == "getChatMember":
+            return {"ok": True, "result": self.bot_member}
+        if method == "createForumTopic":
+            return {"ok": True, "result": {"message_thread_id": self.thread_id, "name": params["name"]}}
+        if method == "sendMessage":
+            return ({"ok": True} if self.send_ok
+                    else {"ok": False, "description": "Bad Request: message thread not found"})
+        raise AssertionError(method)
+
+
+@pytest.fixture
+def tg(desk, monkeypatch):
+    from engine.live import telegram as tgmod
+    from engine.live.desk import config, notify
+    monkeypatch.setattr(tgmod.TelegramClient, "enabled", property(lambda self: True))
+    monkeypatch.setattr(tgmod.TelegramClient, "resolve_targets", lambda self, kind="manual": ["-100"])
+    monkeypatch.setattr(tgmod.TelegramClient, "_log", lambda self, *a, **k: None)
+    sent = []
+
+    async def fake_send_message(self, text, kind="manual", symbol=None, parse_mode=None):
+        sent.append(text)
+        return True
+
+    monkeypatch.setattr(tgmod.TelegramClient, "send_message", fake_send_message)
+    config.update({"desk_telegram": True, "desk_telegram_use_topic": True})
+    return notify, sent, monkeypatch
+
+
+ADMIN = {"status": "administrator", "can_manage_topics": True}
+FORUM = {"-100": {"type": "supergroup", "title": "Akash Alerts", "is_forum": True}}
+
+
+def test_topic_is_created_once_and_messages_go_into_it(tg):
+    notify, sent, mp = tg
+    fake = _FakeTelegram(FORUM, ADMIN)
+    mp.setattr(notify, "_call", fake)
+    res = asyncio.run(notify.ensure_topic())
+    assert res == {"ok": True, "existing": False, "name": "Signal Desk", "group": "Akash Alerts"}
+    assert asyncio.run(notify.ensure_topic())["existing"] is True          # never a second topic
+    assert [m for m, _ in fake.calls].count("createForumTopic") == 1
+    assert asyncio.run(notify.send("hello", "AAA")) is True
+    method, params = fake.calls[-1]
+    assert method == "sendMessage"
+    assert params == {"chat_id": "-100", "text": "hello", "message_thread_id": 77}
+    assert sent == []                                                       # not ALSO sent to the main chat
+    st = notify.status()
+    assert st["topic"]["name"] == "Signal Desk" and "chat" not in st["topic"]
+
+
+def test_topic_needs_a_forum_group_and_an_admin_bot(tg):
+    notify, sent, mp = tg
+    plain = {"-100": {"type": "supergroup", "title": "Akash Alerts"}}       # Topics off
+    fake = _FakeTelegram(plain, ADMIN); mp.setattr(notify, "_call", fake)
+    res = asyncio.run(notify.ensure_topic())
+    assert res["ok"] is False and "Topics switched on" in res["error"]
+    fake = _FakeTelegram(FORUM, {"status": "member"}); mp.setattr(notify, "_call", fake)
+    res = asyncio.run(notify.ensure_topic(force_retry=True))
+    assert res["ok"] is False and "Manage Topics" in res["error"]
+    assert not any(m == "createForumTopic" for m, _ in fake.calls)
+    # a failure is not retried every minute...
+    assert asyncio.run(notify.ensure_topic()).get("skipped") == "waiting to retry"
+    # ...and meanwhile messages still reach the main chat
+    assert asyncio.run(notify.send("hello", "AAA")) is True and sent == ["hello"]
+
+
+def test_deleted_topic_falls_back_and_is_forgotten(tg):
+    notify, sent, mp = tg
+    mp.setattr(notify, "_call", _FakeTelegram(FORUM, ADMIN))
+    asyncio.run(notify.ensure_topic())
+    mp.setattr(notify, "_call", _FakeTelegram(FORUM, ADMIN, send_ok=False))
+    assert asyncio.run(notify.send("hello", "AAA")) is True
+    assert sent == ["hello"] and notify.topic() is None
+
+
+def test_topic_never_reaches_a_chat_that_is_no_longer_allowed(tg):
+    notify, sent, mp = tg
+    from engine.live import telegram as tgmod
+    fake = _FakeTelegram(FORUM, ADMIN); mp.setattr(notify, "_call", fake)
+    asyncio.run(notify.ensure_topic())
+    mp.setattr(tgmod.TelegramClient, "resolve_targets", lambda self, kind="manual": ["-200"])
+    asyncio.run(notify.send("hello", "AAA"))
+    assert not any(m == "sendMessage" for m, _ in fake.calls) and sent == ["hello"]
+
+
+def test_telegram_off_sends_nothing(tg):
+    notify, sent, mp = tg
+    from engine.live.desk import config
+    fake = _FakeTelegram(FORUM, ADMIN); mp.setattr(notify, "_call", fake)
+    config.update({"desk_telegram": False})
+    assert asyncio.run(notify.send("hello")) is False
+    assert asyncio.run(notify.ensure_topic()).get("skipped") == "topic not requested"
+    assert fake.calls == [] and sent == []
