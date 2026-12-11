@@ -52,6 +52,13 @@ services:
         sync: false
       - key: TELEGRAM_CHAT_ID
         sync: false
+      # Signal Desk brain — self-hosted model on the owner's DGX Spark cluster
+      - key: LOCAL_LLM_BASE_URL
+        sync: false
+      - key: LOCAL_LLM_API_KEY
+        sync: false
+      - key: LOCAL_LLM_MODEL
+        sync: false
       - key: ALPACA_API_KEY
         sync: false
       - key: ALPACA_SECRET_KEY

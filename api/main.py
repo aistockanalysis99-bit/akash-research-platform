@@ -59,6 +59,7 @@ from .ai_jobs import (
 )
 from .jobs import job_manager
 from api.simulator_router import router as simulator_router
+from api.desk_router import router as desk_router
 
 from engine.live import memory as live_memory
 from engine.live import profiles as live_profiles
@@ -202,6 +203,7 @@ async def shutdown() -> None:
 # --------------- Point-in-Time Simulator Router ---------------
 # strip_api_prefix middleware automatically routes /api/simulator/* to /simulator/*
 app.include_router(simulator_router, prefix="/simulator", tags=["simulator"])
+app.include_router(desk_router)   # Signal Desk: 24/7 news-driven paper signals
 
 
 # --------------- Strategy 4 auto-trade Phase 3 paper execution ---------------

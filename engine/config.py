@@ -32,6 +32,17 @@ OPENROUTER_API_KEY: str = os.getenv("OPENROUTER_API_KEY", "")
 OPENROUTER_FALLBACK_MODEL: str = os.getenv(
     "OPENROUTER_FALLBACK_MODEL", "qwen/qwen3.7-plus")
 
+# Local research engine — a self-hosted OpenAI-compatible server (the owner's
+# home DGX Spark cluster running vLLM). Optional: when unset, nothing that
+# depends on it is offered and the rest of the platform is unaffected.
+LOCAL_LLM_BASE_URL: str = os.getenv("LOCAL_LLM_BASE_URL", "").strip()
+LOCAL_LLM_API_KEY: str = os.getenv("LOCAL_LLM_API_KEY", "").strip()
+LOCAL_LLM_MODEL: str = os.getenv("LOCAL_LLM_MODEL", "").strip()
+try:
+    LOCAL_LLM_MAX_CONCURRENCY: int = int(os.getenv("LOCAL_LLM_MAX_CONCURRENCY", "4"))
+except ValueError:
+    LOCAL_LLM_MAX_CONCURRENCY = 4
+
 # Options module — Polygon.io/"Massive" (chains, greeks, IV; $79 Developer tier)
 POLYGON_API_KEY: str = os.getenv("POLYGON_API_KEY", "")
 

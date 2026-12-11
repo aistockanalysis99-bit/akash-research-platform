@@ -182,12 +182,23 @@ STACKS: list[dict[str, Any]] = [
     {"key": "glm-5.2", "name": "GLM-5.2", "model": "z-ai/glm-5.2", "default": True},
     {"key": "qwen-3.7", "name": "Qwen 3.7 Plus", "model": "qwen/qwen3.7-plus", "default": True},
     {"key": "fugu-ultra", "name": "Fugu Ultra", "model": "sakana/fugu-ultra", "default": False},
+    # Self-hosted model on the owner's DGX Spark cluster. Free per token but
+    # slow, so off by default. Only offered when LOCAL_LLM_* is configured.
+    {"key": "dgx-local", "name": "DGX Spark (GLM 5.3 Flash, local)", "model": "local:dgx", "default": False},
 ]
+
+
+def _stack_available(s: dict[str, Any]) -> bool:
+    if str(s.get("model") or "").startswith("local:"):
+        from .llm.local_llm import is_configured
+        return is_configured()
+    return True
 
 
 def list_stacks() -> list[dict[str, Any]]:
     """The stacks the UI can offer as checkboxes (with default selection)."""
-    return [{"key": s["key"], "name": s["name"], "default": s["default"]} for s in STACKS]
+    return [{"key": s["key"], "name": s["name"], "default": s["default"]}
+            for s in STACKS if _stack_available(s)]
 
 # In-memory job store (fine for a manual tool on a single instance).
 _jobs: dict[str, dict[str, Any]] = {}

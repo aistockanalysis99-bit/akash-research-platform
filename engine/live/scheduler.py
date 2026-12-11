@@ -435,6 +435,43 @@ def is_running() -> bool:
     return _scheduler is not None and _scheduler.running
 
 
+# ---- Signal Desk (24/7 news-driven paper signals) — additive jobs ---------- #
+# Paper only. Each job swallows its own errors so the desk can never disturb
+# the rest of the platform, and each is a no-op until the local model (DGX)
+# is configured and the desk is enabled.
+
+async def _job_desk_news() -> None:
+    try:
+        from .desk import engine as desk_engine
+        res = await desk_engine.news_cycle()
+        _last_runs["desk_news"] = {"at": datetime.utcnow().isoformat(), **{
+            k: res.get(k) for k in ("new", "to_triage", "flagged", "skipped", "error", "secs")
+            if res.get(k) is not None}}
+    except Exception as e:  # noqa: BLE001
+        log.warning("scheduler: desk news cycle failed: %s", e)
+
+
+async def _job_desk_mark() -> None:
+    try:
+        from .desk import engine as desk_engine
+        await desk_engine.mark_cycle()
+    except Exception as e:  # noqa: BLE001
+        log.warning("scheduler: desk mark cycle failed: %s", e)
+
+
+async def _job_desk_universe() -> None:
+    try:
+        from .desk import config as desk_config
+        from .desk import engine as desk_engine
+        from .llm import local_llm
+        if not desk_config.get("desk_enabled") or not local_llm.is_configured():
+            return
+        res = await desk_engine.daily_maintenance()
+        _last_runs["desk_universe"] = {"at": datetime.utcnow().isoformat(), **res}
+    except Exception as e:  # noqa: BLE001
+        log.warning("scheduler: desk universe refresh failed: %s", e)
+
+
 def start_scheduler(force: bool = False) -> None:
     """Start the scheduler. Idempotent. Reads schedule from live settings.
 
@@ -584,6 +621,23 @@ def start_scheduler(force: bool = False) -> None:
         id="options_final_alert",
         name="Options: final exit warning",
         replace_existing=True,
+    )
+    # ---- Signal Desk — runs around the clock, every day ----
+    et = ZoneInfo("America/New_York")
+    sched.add_job(
+        _job_desk_news, IntervalTrigger(minutes=2, timezone=tz),
+        id="desk_news", name="Signal Desk: news watch (24/7)",
+        replace_existing=True, coalesce=True, max_instances=1, misfire_grace_time=60,
+    )
+    sched.add_job(
+        _job_desk_mark, IntervalTrigger(minutes=1, timezone=tz),
+        id="desk_mark", name="Signal Desk: fill waiting signals + apply exit rules",
+        replace_existing=True, coalesce=True, max_instances=1, misfire_grace_time=30,
+    )
+    sched.add_job(
+        _job_desk_universe, CronTrigger(hour=7, minute=5, timezone=et),
+        id="desk_universe", name="Signal Desk: morning watch-list re-rank",
+        replace_existing=True, coalesce=True, max_instances=1, misfire_grace_time=600,
     )
     sched.start()
     _scheduler = sched

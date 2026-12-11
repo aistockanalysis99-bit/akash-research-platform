@@ -390,13 +390,20 @@ async def run_full_pipeline(
     today = date.today().isoformat()
     if test_mode:
         from ..config import AI_RESEARCH_DIR
-        tag = (model_override or "production").replace("/", "_")
+        tag = (model_override or "production").replace("/", "_").replace(":", "_")
         fs = FileStore(root=AI_RESEARCH_DIR / "_modeltest" / tag)
     else:
         fs = FileStore()
 
     # Client factories: production (Gemini+Claude) or one OpenRouter model.
-    if model_override:
+    if model_override and str(model_override).startswith("local:"):
+        # Self-hosted model (home DGX Spark). Same duck-type as the others.
+        from .llm.local_llm import LocalLLM
+
+        def _flash():
+            return LocalLLM()
+        _sonnet = _opus = _pro = _flash
+    elif model_override:
         from .llm.openrouter_llm import OpenRouterLLM
 
         def _flash():

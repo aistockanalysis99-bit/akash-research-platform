@@ -72,6 +72,16 @@ const del = <T>(p: string) => req<T>(p, { method: "DELETE" });
 export const api = {
   health: () => get<Health>("/health"),
 
+  // Signal Desk — 24/7 news-driven paper signals (local DGX model).
+  deskOverview: () => get<import("./deskTypes").DeskOverview>("/desk/overview"),
+  deskScan: () => post<{ started: boolean }>("/desk/scan"),
+  deskMark: () => post<unknown>("/desk/mark"),
+  deskUniverseRefresh: () => post<{ started: boolean }>("/desk/universe/refresh"),
+  deskCloseTrade: (id: number) => post<unknown>(`/desk/trade/${id}/close`),
+  deskSettingsUpdate: (changes: Record<string, unknown>) =>
+    post<{ applied: Record<string, unknown>; errors: Record<string, string> }>(
+      "/desk/settings", changes),
+
   // Strategy 4 Alpaca paper automation.
   autoTradeStatus: () => get<AutoTradeStatus>("/auto-trade/status"),
   autoTradeHistory: () => get<{ days: Array<{session_date: string; qualification_scope: string; signals: Array<{ticker_a: string; ticker_b: string; decision: string; rejection_reason: string | null; rejection_details: Array<{rule: string; actual: string; required: string; explanation: string}>}>}>; refresh_error?: string }>("/auto-trade/history"),

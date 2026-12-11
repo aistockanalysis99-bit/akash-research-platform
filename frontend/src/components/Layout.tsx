@@ -36,6 +36,7 @@ const SECTIONS: {
     base: "ai",
     items: [
       { label: "Analyze", to: "/analyze" },
+      { label: "Signal Desk", to: "/signal-desk" },
       { label: "Decisions", to: "/decisions" },
       { label: "Morning", to: "/morning" },
       { label: "Weekly", to: "/weekly" },
@@ -82,6 +83,7 @@ function sectionForPath(path: string): string {
     return "Pair Trading";
   if (
     path.startsWith("/analyze") ||
+    path.startsWith("/signal-desk") ||
     path.startsWith("/decisions") ||
     path.startsWith("/morning") ||
     path.startsWith("/weekly") ||

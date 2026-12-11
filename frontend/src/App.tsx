@@ -29,6 +29,7 @@ import RulebookPage from "./pages/RulebookPage";
 import StrategyBoardPage from "./pages/StrategyBoardPage";
 import LeagueTablePage from "./pages/LeagueTablePage";
 import WheelPage from "./pages/WheelPage";
+import SignalDeskPage from "./pages/SignalDeskPage";
 import DoubleCalendarPage from "./pages/DoubleCalendarPage";
 import PairsPage from "./pages/PairsPage";
 import SetupsPage from "./pages/SetupsPage";
@@ -65,6 +66,7 @@ export default function App() {
         <Route path="/auto-trade" element={<AutoTradePage />} />
         {/* AI Analysis section */}
         <Route path="/analyze" element={<AnalyzePage />} />
+        <Route path="/signal-desk" element={<SignalDeskPage />} />
         <Route path="/decisions" element={<DecisionsPage />} />
         <Route path="/decisions/:symbol/:date" element={<DecisionDetailPage />} />
         <Route path="/morning" element={<MorningPage />} />
