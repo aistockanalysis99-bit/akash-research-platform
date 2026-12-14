@@ -47,8 +47,9 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
   });
   if (res.status === 401) {
     logout();
-    if (window.location.pathname !== "/login") {
-      window.location.replace("/login?session=expired");
+    const loginPath = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/login`;
+    if (window.location.pathname !== loginPath) {
+      window.location.replace(`${loginPath}?session=expired`);
     }
     throw new Error("Your session expired. Please sign in again.");
   }

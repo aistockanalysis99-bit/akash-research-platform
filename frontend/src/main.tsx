@@ -18,7 +18,8 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
        <QueryClientProvider client={queryClient}>
         <AuthProvider>
-          <BrowserRouter>
+          {/* The app can be served from a sub-path (/Alpha on Vercel); the build sets BASE_URL. */}
+          <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, "")}>
             <App />
           </BrowserRouter>
         </AuthProvider>

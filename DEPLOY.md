@@ -47,6 +47,16 @@ Storage (DB + dossiers + cache) lives on the mounted disk via the
    (e.g. `https://akash-backend.onrender.com`, no trailing slash).
 4. Deploy. The app loads from Vercel and calls the Render backend.
 
+### What is served where on Vercel
+
+- `/` is the **AI Trade Desk** page (`frontend/desk/index.html`, a copy of the page from the
+  separate AI Trade Desk project). Its `/api/*` calls are passed on to that project's own
+  server by a rewrite in `frontend/vercel.json`.
+- `/Alpha` is **this app**. Vercel builds it with `npm run build:vercel`, which sets the
+  base path to `/Alpha/`. Old links without the prefix (`/portfolio`, `/login`, ...) are
+  redirected to `/Alpha/...`.
+- `npm run build` and `npm run dev` are unchanged: locally the app is still at `/`.
+
 ## 4. Verify
 
 - Backend: `https://<render-url>/health` → `{"status":"ok"}`

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:vercel": "tsc -b && vite build --base=/Alpha/ --outDir dist/Alpha --emptyOutDir && node scripts/place-desk.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
