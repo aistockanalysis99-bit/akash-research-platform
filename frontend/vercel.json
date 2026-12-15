@@ -9,7 +9,7 @@
     { "source": "/((?!api/|Alpha/|Alpha$|alpha/|alpha$).+)", "destination": "/Alpha/$1", "permanent": false }
   ],
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://devansh.tail7ad690.ts.net/api/:path*" },
+    { "source": "/api/:path*", "destination": "https://spark-efc3.tail7ad690.ts.net:10000/api/:path*" },
     { "source": "/Alpha", "destination": "/Alpha/index.html" },
     { "source": "/Alpha/:path*", "destination": "/Alpha/index.html" }
   ],
